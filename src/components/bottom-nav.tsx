@@ -1,7 +1,7 @@
 import { NavLink, useLocation, useNavigate } from "react-router"
 import {
   LayoutDashboard,
-  CheckSquare,
+  // CheckSquare,
   Repeat,
   Bell,
   TrendingUp,
@@ -9,7 +9,7 @@ import {
   LineChart,
   Trophy,
   Package,
-  Clock,
+  // Clock,
   MoreHorizontal,
 } from "lucide-react"
 import {
@@ -27,8 +27,8 @@ const primaryItems = [
 ]
 
 const overflowItems = [
-  { to: "/activities", icon: Clock, label: "Activities" },
-  { to: "/tasks", icon: CheckSquare, label: "Tasks" },
+  // { to: "/activities", icon: Clock, label: "Activities" },
+  // { to: "/tasks", icon: CheckSquare, label: "Tasks" },
   { to: "/assets", icon: Package, label: "Assets" },
   { to: "/reminders", icon: Bell, label: "Reminders" },
   { to: "/ideas", icon: Lightbulb, label: "Ideas" },

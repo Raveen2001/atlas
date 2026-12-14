@@ -1,24 +1,24 @@
-import { useMemo } from "react"
+// import { useMemo } from "react"
 import { useNavigate } from "react-router"
-import { addDays, startOfDay } from "date-fns"
+// import { addDays, startOfDay } from "date-fns"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { PushPrompt } from "@/components/push-prompt"
 import { useAuth } from "@/hooks/use-auth"
-import { useTasks } from "@/hooks/use-tasks"
+// import { useTasks } from "@/hooks/use-tasks"
 import { useHabits } from "@/hooks/use-habits"
 import { useInvestments } from "@/hooks/use-investments"
 import { useReminders } from "@/hooks/use-reminders"
 import { useIdeas } from "@/hooks/use-ideas"
 import { useAchievements } from "@/hooks/use-achievements"
 import { useKite } from "@/hooks/use-kite"
-import { useActivities } from "@/hooks/use-activities"
+// import { useActivities } from "@/hooks/use-activities"
 import { formatPnl, getPnlColor } from "@/lib/investment-utils"
-import { formatDuration, summarizeDay } from "@/lib/activity-utils"
+// import { formatDuration, summarizeDay } from "@/lib/activity-utils"
 
 export function DashboardPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { columns } = useTasks()
+  // const { columns } = useTasks()
   const { todayDue, todayCompleted } = useHabits()
   const { todayLog, stats } = useInvestments()
   const { active } = useReminders()
@@ -32,21 +32,21 @@ export function DashboardPage() {
     loading: kiteLoading,
     connect: connectKite,
   } = useKite()
-  const today = useMemo(() => startOfDay(new Date()), [])
-  const tomorrow = useMemo(() => addDays(today, 1), [today])
-  const {
-    activities,
-    running: runningActivity,
-    now: activitiesNow,
-  } = useActivities(today, tomorrow)
-  const todayActivity = useMemo(
-    () => summarizeDay(activities, today, activitiesNow),
-    [activities, today, activitiesNow],
-  )
+  // const today = useMemo(() => startOfDay(new Date()), [])
+  // const tomorrow = useMemo(() => addDays(today, 1), [today])
+  // const {
+  //   activities,
+  //   running: runningActivity,
+  //   now: activitiesNow,
+  // } = useActivities(today, tomorrow)
+  // const todayActivity = useMemo(
+  //   () => summarizeDay(activities, today, activitiesNow),
+  //   [activities, today, activitiesNow],
+  // )
   const firstName = user?.user_metadata?.full_name?.split(" ")[0] ?? "there"
 
-  const openTasks =
-    columns.todo.length + columns.in_progress.length + columns.blocked.length
+  // const openTasks =
+  //   columns.todo.length + columns.in_progress.length + columns.blocked.length
 
   return (
     <div className="space-y-6">
@@ -102,7 +102,7 @@ export function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card
+        {/* <Card
           className="cursor-pointer hover:bg-muted/50 transition-colors"
           onClick={() => navigate("/activities")}
         >
@@ -129,9 +129,9 @@ export function DashboardPage() {
               wasted
             </p>
           </CardContent>
-        </Card>
+        </Card> */}
 
-        <Card
+        {/* <Card
           className="cursor-pointer hover:bg-muted/50 transition-colors"
           onClick={() => navigate("/tasks")}
         >
@@ -143,7 +143,7 @@ export function DashboardPage() {
           <CardContent>
             <p className="text-3xl font-bold font-mono">{openTasks}</p>
           </CardContent>
-        </Card>
+        </Card> */}
 
         <Card
           className="cursor-pointer hover:bg-muted/50 transition-colors"

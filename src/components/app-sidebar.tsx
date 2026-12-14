@@ -1,7 +1,7 @@
 import { NavLink } from "react-router"
 import {
   LayoutDashboard,
-  CheckSquare,
+  // CheckSquare,
   Repeat,
   Bell,
   TrendingUp,
@@ -9,7 +9,7 @@ import {
   LineChart,
   Trophy,
   Package,
-  Clock,
+  // Clock,
   LogOut,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -19,8 +19,8 @@ import { useAuth } from "@/hooks/use-auth"
 
 const navItems = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard" },
-  { to: "/activities", icon: Clock, label: "Activities" },
-  { to: "/tasks", icon: CheckSquare, label: "Tasks" },
+  // { to: "/activities", icon: Clock, label: "Activities" },
+  // { to: "/tasks", icon: CheckSquare, label: "Tasks" },
   { to: "/habits", icon: Repeat, label: "Habits" },
   { to: "/reminders", icon: Bell, label: "Reminders" },
   { to: "/investments", icon: TrendingUp, label: "Investments" },
