@@ -155,9 +155,23 @@ export function PnlCalendar({ logs }: PnlCalendarProps) {
           <MonthNavigator month={month} onMonthChange={changeMonth} logs={logs} />
         </div>
         {flowLoad === "ready" && flow && (
-          <p className="text-xs text-muted-foreground">
-            {flowStatus(flow, flowMonth, currentMonth)}
-          </p>
+          <div className="space-y-0.5 text-xs text-muted-foreground">
+            <p>{flowStatus(flow, flowMonth, currentMonth)}</p>
+            {/* Headline stays "—" when either half is missing; still show the half that is known. */}
+            {flow.net === null &&
+              (flow.stocks.net !== null || flow.funds.net !== null) && (
+                <p className="font-mono text-foreground/80">
+                  {[
+                    flow.stocks.net !== null &&
+                      `Stocks ${formatFlow(flow.stocks.net)}`,
+                    flow.funds.net !== null &&
+                      `Mutual funds ${formatFlow(flow.funds.net)}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              )}
+          </div>
         )}
       </div>
 
