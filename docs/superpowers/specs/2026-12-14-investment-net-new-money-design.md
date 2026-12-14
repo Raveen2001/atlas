@@ -1,6 +1,7 @@
 # Investments: net new money per month
 
 Status: approved by Raveen on 14 Dec 2026.
+Calendar placement on the Investments page approved on 15 Dec 2026.
 
 ## Intent
 
@@ -35,6 +36,8 @@ minus the profit.
 
 - A card on the dashboard, under the Lending card, showing net new money for
   one month, split into stocks and mutual funds, with a month stepper.
+- The same month figure on the P&L calendar already on the Investments page,
+  using that calendar's month.
 - Earlier months can be viewed, back to the first month that has data.
 - A number that cannot be worked out is shown as not available, never as zero.
 
@@ -125,6 +128,24 @@ While loading the numbers show "…". If loading fails the card says "Could
 not load" with no numbers. With no snapshots at all it says "Connect Kite
 and sync once to start tracking."
 
+### On the Investments calendar
+
+The P&L calendar on the Investments page already has its own month stepper
+and a month total (the sum of daily P&L). Under or beside that total, show
+**Net new money** for the same month, using the same rules and wording as
+the dashboard card.
+
+    Calendar                                    ‹ December 2026 ›
+    P&L  +₹12,400          Net new money  ₹1,30,000
+    Cost held up ₹1,42,500 · profit booked ₹12,500 · as of 12 Dec
+
+    [ weekday grid unchanged ]
+
+Day cells stay P&L-only: money in or out is a month figure, not a per-day
+one. When the number cannot be worked out, show "—" and the same reason
+line. While loading show "…". A failed load shows "Could not load" with a
+retry, and does not invent a zero.
+
 ### Known limits (to be stated in the card's help text or accepted)
 
 - A stock sale on a day Kite was not connected is never recorded by the
@@ -155,6 +176,8 @@ Following the module layout used elsewhere:
 - `src/components/investments/dashboard-net-invested-card.tsx`: the card.
   Reuses `MonthStepper` from the Lending components.
 - `src/pages/dashboard.tsx`: one line to place the card.
+- `src/components/investments/pnl-calendar.tsx`: the month figure next to the
+  calendar's existing month P&L total, driven by the calendar's own month.
 
 ## Left to the builder
 

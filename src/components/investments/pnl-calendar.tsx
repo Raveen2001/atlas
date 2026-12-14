@@ -17,7 +17,13 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { MonthNavigator } from "./month-navigator"
+import { useInvestmentFlow } from "@/hooks/use-investment-flow"
+import {
+  flowStatus,
+  formatFlow,
+} from "@/lib/investment-flow-utils"
 import { formatPnl, getPnlColor } from "@/lib/investment-utils"
+import type { MonthKey } from "@/types/lending"
 import type { InvestmentLog } from "@/types/investments"
 
 interface PnlCalendarProps {
@@ -38,6 +44,10 @@ export function PnlCalendar({ logs }: PnlCalendarProps) {
   // Tap-to-select a day — the only way to read a day's P&L on touch (hover
   // tooltips don't fire on mobile). Cleared when the month changes.
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
+
+  const flowMonth = format(month, "yyyy-MM") as MonthKey
+  const currentMonth = format(startOfMonth(new Date()), "yyyy-MM") as MonthKey
+  const { status: flowLoad, flow, retry: retryFlow } = useInvestmentFlow(flowMonth)
 
   const logByDate = useMemo(() => {
     const m = new Map<string, InvestmentLog>()
@@ -93,15 +103,62 @@ export function PnlCalendar({ logs }: PnlCalendarProps) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <span
-          className={`text-sm font-mono font-semibold ${
-            hasMonthData ? getPnlColor(monthTotal) : "text-muted-foreground"
-          }`}
-        >
-          {hasMonthData ? formatPnl(monthTotal) : "—"}
-        </span>
-        <MonthNavigator month={month} onMonthChange={changeMonth} logs={logs} />
+      <div className="space-y-1.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span className="min-w-0">
+              <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                P&L
+              </span>
+              <span
+                className={`text-sm font-mono font-semibold ${
+                  hasMonthData ? getPnlColor(monthTotal) : "text-muted-foreground"
+                }`}
+              >
+                {hasMonthData ? formatPnl(monthTotal) : "—"}
+              </span>
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                Net new money
+              </span>
+              {flowLoad === "failed" ? (
+                <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                  Could not load
+                  <button
+                    type="button"
+                    onClick={retryFlow}
+                    className="rounded-sm text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    Try again
+                  </button>
+                </span>
+              ) : (
+                <span
+                  className={`text-sm font-mono font-semibold ${
+                    flowLoad === "ready" &&
+                    flow?.net != null &&
+                    Math.round(flow.net) < 0
+                      ? "text-red-600"
+                      : "text-foreground"
+                  }`}
+                >
+                  {flowLoad === "loading"
+                    ? "…"
+                    : flowLoad === "ready" && flow?.net != null
+                      ? formatFlow(flow.net)
+                      : "—"}
+                </span>
+              )}
+            </span>
+          </div>
+          <MonthNavigator month={month} onMonthChange={changeMonth} logs={logs} />
+        </div>
+        {flowLoad === "ready" && flow && (
+          <p className="text-xs text-muted-foreground">
+            {flowStatus(flow, flowMonth, currentMonth)}
+          </p>
+        )}
       </div>
 
       {/* Weekday header */}
@@ -126,18 +183,17 @@ export function PnlCalendar({ logs }: PnlCalendarProps) {
 
             let bg = "transparent"
             let opacity = 1
-
-            if (future) {
-              bg = "transparent"
-            } else if (amount === null || amount === 0) {
-              bg = "var(--muted)"
-              opacity = 0.6
-            } else if (amount > 0) {
-              bg = PROFIT_COLOR
-              opacity = intensity(amount, maxAbs)
-            } else {
-              bg = LOSS_COLOR
-              opacity = intensity(amount, maxAbs)
+            if (!future) {
+              if (amount === null || amount === 0) {
+                bg = "var(--muted)"
+                opacity = 0.6
+              } else if (amount > 0) {
+                bg = PROFIT_COLOR
+                opacity = intensity(amount, maxAbs)
+              } else {
+                bg = LOSS_COLOR
+                opacity = intensity(amount, maxAbs)
+              }
             }
 
             const selected = dateStr === selectedDate
