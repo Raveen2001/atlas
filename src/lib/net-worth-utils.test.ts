@@ -4,6 +4,7 @@ import {
   kiteCostHeld,
   lendingCapitalOut,
   netWorthTotals,
+  sleevesToKiteCost,
 } from "./net-worth-utils"
 import type { Asset, AssetCategory, AssetStatus } from "@/types/assets"
 import type { Lending, LendingData, LendingPerson } from "@/types/lending"
@@ -127,5 +128,32 @@ describe("netWorthTotals", () => {
   it("is unknown when any leg is unknown", () => {
     expect(netWorthTotals({ assets: 1, investments: null, lending: 3 }).netWorth).toBeNull()
     expect(netWorthTotals({ assets: null, investments: 2, lending: 3 }).assets).toBeNull()
+  })
+})
+
+describe("sleevesToKiteCost", () => {
+  it("uses each sleeve's own latest snapshot", () => {
+    expect(
+      sleevesToKiteCost(
+        { INFY: { qty: 10, avg_price: 100 } },
+        { F1: { units: 5, avg_price: 20 } },
+      ),
+    ).toBe(1100)
+  })
+
+  it("treats a missing fund snapshot as zero funds, not unknown", () => {
+    expect(sleevesToKiteCost({ INFY: { qty: 2, avg_price: 50 } }, null)).toBe(100)
+  })
+
+  it("treats a missing stock snapshot as zero stocks", () => {
+    expect(sleevesToKiteCost(null, { F1: { units: 10, avg_price: 3 } })).toBe(30)
+  })
+
+  it("is unknown when the fund snapshot cannot be read", () => {
+    expect(sleevesToKiteCost({ INFY: { qty: 1, avg_price: 100 } }, { F1: 10 })).toBeNull()
+  })
+
+  it("is 0 when neither sleeve has a snapshot", () => {
+    expect(sleevesToKiteCost(null, null)).toBe(0)
   })
 })

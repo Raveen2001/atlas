@@ -24,18 +24,32 @@ export function assetsPutIn(assets: Asset[]): number {
 }
 
 /**
- * Cost held in a Kite snapshot. Missing stock holdings mean no stocks (0).
- * Unknown fund cost makes the whole investments leg unknown.
+ * Cost held when stocks and funds may come from different snapshot rows
+ * (each sleeve's latest). `null` for a sleeve means no snapshot for that
+ * sleeve → treat as zero put in. A present but unreadable sleeve is unknown.
+ */
+export function sleevesToKiteCost(
+  stockHoldings: unknown | null,
+  mfUnits: unknown | null,
+): number | null {
+  const stocks = stockHoldings === null ? 0 : stockCost(stockHoldings)
+  const funds = mfUnits === null ? 0 : fundCost(mfUnits)
+  if (stocks === null || funds === null) return null
+  return Math.round((stocks + funds) * 100) / 100
+}
+
+/**
+ * Cost held in one snapshot row. Missing stock holdings mean no stocks (0).
+ * A null mf_units field means no funds on that row (sync behaviour).
  */
 export function kiteCostHeld(
   stockHoldings: unknown,
   mfUnits: unknown,
 ): number | null {
-  const stocks = stockCost(stockHoldings)
-  // The sync writes mf_units: null when no funds are held; that is zero, not unknown.
-  const funds = mfUnits == null ? 0 : fundCost(mfUnits)
-  if (stocks === null || funds === null) return null
-  return Math.round((stocks + funds) * 100) / 100
+  return sleevesToKiteCost(
+    stockHoldings === null || stockHoldings === undefined ? null : stockHoldings,
+    mfUnits === null || mfUnits === undefined ? null : mfUnits,
+  )
 }
 
 /** Capital still out across all lendings (closed ones are zero). */
