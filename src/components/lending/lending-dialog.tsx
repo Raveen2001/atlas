@@ -101,6 +101,8 @@ function LendingForm({
     <form
       className="grid gap-4"
       noValidate
+      // Editing any field clears the last problem shown.
+      onChange={() => setError(null)}
       onSubmit={(e) => {
         e.preventDefault()
         void submit()
