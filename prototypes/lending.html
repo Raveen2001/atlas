@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Atlas · Lending prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  /* Throwaway design prototype for the Lending module. Tokens mirror src/app.css. */
+  :root {
+    --bg: oklch(1 0 0);
+    --fg: oklch(0.145 0.017 285.823);
+    --primary: oklch(0.546 0.215 262.881);
+    --primary-fg: oklch(0.985 0.002 247.839);
+    --muted: oklch(0.97 0.005 286.029);
+    --muted-fg: oklch(0.556 0.017 285.938);
+    --border: oklch(0.922 0.005 286.029);
+    --sidebar: oklch(0.985 0.002 247.839);
+    --destructive: oklch(0.577 0.245 27.325);
+    --green: oklch(0.627 0.194 149.214);
+    --amber: oklch(0.666 0.179 58.318);
+    --ring: color-mix(in oklab, var(--fg) 10%, transparent);
+    --focus: color-mix(in oklab, var(--primary) 50%, transparent);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    background: var(--bg); color: var(--fg);
+    font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .ico { width: 1rem; height: 1rem; flex-shrink: 0; }
+
+  /* ---------- App shell ---------- */
+  .sidebar { display: none; }
+  .main { padding: 1rem 1rem 5.5rem; }
+  .bottom-nav {
+    position: fixed; inset: auto 0 0 0; z-index: 20; display: flex; justify-content: space-around;
+    padding: .5rem 0 calc(.5rem + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--border);
+  }
+  .bottom-nav button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: .25rem .75rem; font-size: 12px; color: var(--muted-fg); }
+  .bottom-nav button.active { color: var(--primary); }
+  .bottom-nav .ico { width: 1.25rem; height: 1.25rem; }
+  .more-menu {
+    position: fixed; right: .5rem; bottom: calc(4.25rem + env(safe-area-inset-bottom)); z-index: 30; min-width: 11rem; padding: .25rem;
+    background: var(--bg); border-radius: 10px; box-shadow: 0 0 0 1px var(--ring), 0 8px 24px rgb(0 0 0 / .12);
+  }
+  .more-menu button { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .4rem .5rem; border-radius: 8px; font-size: 14px; }
+  .more-menu button:hover { background: var(--muted); }
+  .more-menu button.active { color: var(--primary); }
+  @media (min-width: 768px) {
+    .sidebar {
+      display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0; width: 16rem; padding: 1rem;
+      background: var(--sidebar); border-right: 1px solid var(--border);
+    }
+    .brand { padding: 1rem .5rem; font-size: 1.25rem; font-weight: 700; letter-spacing: -.025em; color: var(--primary); }
+    .sep { height: 1px; background: var(--border); }
+    .side-nav { flex: 1; padding: 1rem 0; display: flex; flex-direction: column; gap: .25rem; }
+    .side-nav button {
+      display: flex; align-items: center; gap: .75rem; padding: .5rem .75rem; border-radius: 8px;
+      font-weight: 500; color: var(--muted-fg); transition: background .15s, color .15s;
+    }
+    .side-nav button:hover { background: var(--muted); color: var(--fg); }
+    .side-nav button.active { background: var(--muted); color: var(--primary); }
+    .side-user { display: flex; align-items: center; gap: .75rem; padding: 1rem .5rem; font-weight: 500; }
+    .side-user .avatar { width: 2rem; height: 2rem; }
+    .main { margin-left: 16rem; padding: 1.5rem; }
+    .bottom-nav, .more-menu { display: none; }
+  }
+
+  .proto {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-bottom: 1rem; padding: .4rem .75rem;
+    border-radius: 8px; background: var(--muted); color: var(--muted-fg); font-size: 12px;
+  }
+  .proto button { margin-left: auto; font-weight: 500; color: var(--primary); }
+
+  /* ---------- Primitives ---------- */
+  .card { display: block; width: 100%; border-radius: 14px; background: var(--bg); box-shadow: 0 0 0 1px var(--ring); }
+  h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 700; letter-spacing: -.025em; }
+  .page { display: flex; flex-direction: column; gap: 1.5rem; max-width: 42rem; }
+  .page-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+  .section { display: flex; flex-direction: column; gap: .75rem; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+  .section-title { font-size: .875rem; font-weight: 600; color: var(--muted-fg); text-transform: uppercase; letter-spacing: .05em; }
+  .section-side { font-size: 12px; color: var(--muted-fg); }
+  .list { display: flex; flex-direction: column; gap: .5rem; }
+  .empty { padding: 1.5rem 0; text-align: center; color: var(--muted-fg); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .375rem; height: 2rem; padding: 0 .625rem;
+    border: 1px solid transparent; border-radius: 10px; font-size: .875rem; font-weight: 500; white-space: nowrap;
+    transition: background .15s, opacity .15s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-sm { height: 1.75rem; border-radius: 8px; font-size: .8rem; }
+  .btn-sm .ico { width: .875rem; height: .875rem; }
+  .btn-primary { background: var(--primary); color: var(--primary-fg); }
+  .btn-primary:hover { background: color-mix(in oklab, var(--primary) 80%, transparent); }
+  .btn-outline { border-color: var(--border); background: var(--bg); }
+  .btn-outline:hover, .btn-ghost:hover { background: var(--muted); }
+  .btn-ghost { color: var(--muted-fg); }
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: .25rem; border-radius: 8px; }
+  .icon-btn:hover:not(:disabled) { background: var(--muted); }
+  .icon-btn:disabled { opacity: .3; }
+
+  .badge { display: inline-flex; align-items: center; height: 1.25rem; padding: 0 .5rem; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .badge-secondary { background: var(--muted); color: var(--fg); }
+  .badge-green { background: color-mix(in oklab, var(--green) 12%, transparent); color: var(--green); }
+
+  .avatar {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 999px;
+    background: color-mix(in oklab, var(--primary) 10%, transparent); color: var(--primary); font-size: 12px; font-weight: 600;
+  }
+
+  .seg { display: flex; gap: .25rem; padding: .25rem; border-radius: 10px; background: var(--muted); }
+  .seg button { flex: 1; padding: .375rem .75rem; border-radius: 8px; text-align: center; font-weight: 500; color: var(--muted-fg); }
+  .seg button:hover { color: var(--fg); }
+  .seg button[aria-selected="true"] { background: var(--bg); color: var(--fg); box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgb(0 0 0 / .05); }
+
+  .month-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .month-nav { display: flex; align-items: center; gap: .5rem; }
+  .month-label { min-width: 118px; text-align: center; font-size: .875rem; font-weight: 600; color: var(--muted-fg); text-transform: uppercase; letter-spacing: .05em; }
+  .link { font-size: 12px; font-weight: 500; color: var(--primary); }
+  .link:hover { text-decoration: underline; }
+
+  /* ---------- Stat cards ---------- */
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; }
+  .stats .wide { grid-column: span 2; }
+  @media (min-width: 640px) {
+    .stats.three { grid-template-columns: repeat(3, 1fr); }
+    .stats.four { grid-template-columns: repeat(4, 1fr); }
+    .stats .wide { grid-column: auto; }
+  }
+  .stat { padding: .75rem; }
+  .stat-label { font-size: 12px; font-weight: 500; color: var(--muted-fg); }
+  .stat-value { font-size: 1.25rem; font-weight: 700; line-height: 1.4; }
+  .stat-sub { font-size: 12px; color: var(--muted-fg); }
+  .bar { height: 4px; border-radius: 999px; background: var(--muted); overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 999px; background: var(--green); transition: width .25s; }
+
+  /* ---------- Dashboard ---------- */
+  .dash-grid { display: grid; gap: 1rem; }
+  @media (min-width: 640px) { .dash-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .dash-grid { grid-template-columns: repeat(3, 1fr); } }
+  .dash-card { padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
+  .dash-card-title { font-size: .875rem; font-weight: 500; color: var(--muted-fg); }
+  .dash-card-value { font-size: 1.875rem; line-height: 2.25rem; font-weight: 700; }
+  .dash-card-value small { font-size: 1.125rem; color: var(--muted-fg); }
+
+  .lend-card { grid-column: 1 / -1; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; }
+  .lend-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .lend-title { display: inline-flex; align-items: center; gap: .5rem; font-size: .875rem; font-weight: 500; color: var(--muted-fg); }
+  .lend-body { display: flex; flex-direction: column; gap: .75rem; width: 100%; border-radius: 8px; }
+  .tri { display: flex; flex-direction: column; gap: .375rem; }
+  .tri > span { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+  .tri-label { font-size: .875rem; color: var(--muted-fg); }
+  .tri-num { font-size: 1.25rem; font-weight: 700; }
+  .tri-sub { display: none; }
+  .lend-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; font-size: 12px; color: var(--muted-fg); }
+  @media (min-width: 640px) {
+    .tri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .tri > span { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; }
+    .tri > span + span { padding-left: 1rem; border-left: 1px solid var(--border); }
+    .tri-label { font-size: 12px; font-weight: 500; }
+    .tri-num { font-size: 1.875rem; line-height: 2.25rem; }
+    .tri-sub { display: block; font-size: 12px; color: var(--muted-fg); }
+  }
+
+  /* ---------- Rows ---------- */
+  .row { padding: .75rem; display: flex; flex-direction: column; gap: .375rem; }
+  .row-top, .row-bottom { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+  .row-bottom { flex-wrap: wrap; row-gap: .5rem; }
+  .row-title { min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button.row-title:hover { color: var(--primary); }
+  .row-amount { font-weight: 600; white-space: nowrap; }
+  .row-amount small { font-size: 12px; font-weight: 400; color: var(--muted-fg); }
+  .row-meta { font-size: 12px; color: var(--muted-fg); }
+  .row-actions { display: flex; align-items: center; gap: .375rem; margin-left: auto; }
+  .tag { display: inline-flex; align-items: center; gap: .25rem; font-size: 12px; font-weight: 500; }
+  .row.overdue { box-shadow: 0 0 0 1px color-mix(in oklab, var(--amber) 35%, transparent); background: color-mix(in oklab, var(--amber) 4%, var(--bg)); }
+
+  .lcard { display: flex; align-items: center; gap: .75rem; padding: .75rem; transition: background .15s; }
+  .lcard:hover { background: color-mix(in oklab, var(--muted) 50%, var(--bg)); }
+  .lcard.closed { opacity: .6; }
+  .lc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .lc-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lc-right { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+  .lc-amt { font-weight: 600; }
+  .lc-sub { font-size: 12px; color: var(--muted-fg); }
+
+  /* ---------- Detail ---------- */
+  .back { display: inline-flex; align-items: center; gap: .375rem; align-self: flex-start; font-weight: 500; color: var(--muted-fg); }
+  .back:hover { color: var(--fg); }
+  .detail-head { display: flex; flex-direction: column; gap: .25rem; }
+  .detail-name { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .detail-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .note { padding: .625rem .75rem; border-radius: 10px; background: var(--muted); font-size: 13px; color: var(--muted-fg); }
+
+  /* ---------- Dialog ---------- */
+  .backdrop { position: fixed; inset: 0; z-index: 50; background: rgb(0 0 0 / .1); backdrop-filter: blur(4px); }
+  .dialog {
+    position: fixed; top: 50%; left: 50%; z-index: 51; transform: translate(-50%, -50%);
+    width: 100%; max-width: min(24rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto;
+    display: grid; gap: 1rem; padding: 1rem; border-radius: 14px; background: var(--bg); box-shadow: 0 0 0 1px var(--ring), 0 16px 48px rgb(0 0 0 / .12);
+  }
+  .dlg-x { position: absolute; top: .5rem; right: .5rem; color: var(--muted-fg); }
+  .dlg-head { display: flex; flex-direction: column; gap: .5rem; padding-right: 1.5rem; }
+  .dlg-head h2 { font-size: 1rem; line-height: 1; font-weight: 500; }
+  .dlg-head p { color: var(--muted-fg); }
+  .dlg-body { display: grid; gap: .875rem; }
+  .dlg-error { font-size: 13px; color: var(--destructive); }
+  .dlg-foot {
+    display: flex; flex-direction: column-reverse; gap: .5rem; margin: 0 -1rem -1rem; padding: 1rem;
+    border-top: 1px solid var(--border); border-radius: 0 0 14px 14px; background: color-mix(in oklab, var(--muted) 50%, var(--bg));
+  }
+  @media (min-width: 640px) { .dlg-foot { flex-direction: row; justify-content: flex-end; } }
+  .field { display: grid; gap: .375rem; min-width: 0; }
+  .field label, .field .label { font-weight: 500; }
+  .field label em { font-style: normal; font-weight: 400; color: var(--muted-fg); }
+  .hint { font-size: 12px; color: var(--muted-fg); min-height: 1.125rem; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  input[type="text"], input[type="date"] {
+    width: 100%; min-width: 0; height: 2rem; padding: .25rem .625rem; border: 1px solid var(--border); border-radius: 10px;
+    background: transparent; color: inherit; font: inherit; font-size: 16px; outline: none;
+  }
+  @media (min-width: 768px) { input[type="text"], input[type="date"] { font-size: 14px; } }
+  input::placeholder { color: var(--muted-fg); }
+  input:focus-visible { border-color: var(--primary); box-shadow: 0 0 0 3px var(--focus); }
+  .affix { position: relative; }
+  .affix i { position: absolute; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--muted-fg); pointer-events: none; }
+  .affix.start i { left: .625rem; } .affix.start input { padding-left: 1.5rem; }
+  .affix.end i { right: .625rem; } .affix.end input { padding-right: 1.75rem; }
+  .combo { position: relative; }
+  .combo-list {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 5; padding: .25rem; max-height: 11rem; overflow: auto;
+    border-radius: 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--ring), 0 8px 24px rgb(0 0 0 / .12);
+  }
+  .combo-list button { display: flex; justify-content: space-between; gap: .5rem; width: 100%; padding: .375rem .5rem; border-radius: 8px; }
+  .combo-list button:hover { background: var(--muted); }
+  .combo-list small { color: var(--muted-fg); }
+  .combo-list .create { color: var(--primary); font-weight: 500; }
+  .check { display: flex; align-items: flex-start; gap: .5rem; cursor: pointer; }
+  .check input { margin-top: .2rem; width: 1rem; height: 1rem; accent-color: var(--primary); }
+  .preview { padding: .625rem .75rem; border-radius: 10px; background: var(--muted); font-size: 13px; color: var(--muted-fg); }
+  .preview b { color: var(--fg); }
+  .kv { display: flex; justify-content: space-between; gap: .75rem; }
+  .kv + .kv { margin-top: .25rem; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: calc(5rem + env(safe-area-inset-bottom)); z-index: 60; transform: translate(-50%, .5rem);
+    padding: .5rem .875rem; border-radius: 10px; background: var(--fg); color: var(--bg); font-size: 13px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (min-width: 768px) { #toast { bottom: 1.5rem; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  /* Colour utilities last, so they win over component colours. */
+  .muted { color: var(--muted-fg); }
+  .green { color: var(--green); }
+  .amber { color: var(--amber); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="dialog-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   Helpers
+   ============================================================ */
+const $ = (sel, root = document) => root.querySelector(sel);
+const pad = (n) => String(n).padStart(2, "0");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sum = (arr, fn) => arr.reduce((s, x) => s + fn(x), 0);
+const uid = () => "x" + Math.random().toString(36).slice(2, 8);
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const now = new Date();
+const TODAY = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+const ymOf = (date) => date.slice(0, 7);
+const CUR = ymOf(TODAY);
+function addMonths(ym, n) {
+  const [y, m] = ym.split("-").map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+const monthLabel = (ym) => `${MONTHS[Number(ym.slice(5)) - 1]} ${ym.slice(0, 4)}`;
+function dateLabel(date) {
+  const [y, m, d] = date.split("-").map(Number);
+  return `${MONTHS[m - 1].slice(0, 3)} ${d}, ${y}`;
+}
+const inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const money = (n) => "₹" + inr.format(Math.round(n));
+const rateLabel = (r) => String(Math.round(r * 100) / 100) + "%";
+const parseNum = (v) => parseFloat(String(v).replace(/[^0-9.]/g, "")) || 0;
+const initials = (name) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+
+const ICONS = {
+  dash: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  trend: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+  coins: '<path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/>',
+  pkg: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  line: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+  chevL: '<path d="m15 18-6-6 6-6"/>',
+  chevR: '<path d="m9 18 6-6-6-6"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+};
+const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+
+/* ============================================================
+   Sample data (dates are relative to the current month)
+   ============================================================ */
+function seed() {
+  const m = (back) => addMonths(CUR, -back);
+  const d = (back, day) => `${m(back)}-${pad(day)}`;
+  return {
+    people: [
+      { id: "p1", name: "Suresh Kumar" },
+      { id: "p2", name: "Anitha R" },
+      { id: "p3", name: "Lakshmi Traders" },
+      { id: "p4", name: "Mohan Das" },
+    ],
+    lendings: [
+      { id: "l1", personId: "p1", amount: 200000, rate: 24, start: d(5, 12), note: "", repayments: [], closedOn: null, lastInterestMonth: null,
+        received: { [m(5)]: 4000, [m(4)]: 4000, [m(3)]: 4000, [m(2)]: 4000, [m(1)]: 4000 } },
+      { id: "l2", personId: "p2", amount: 100000, rate: 30, start: d(3, 3), note: "For her shop renovation", repayments: [{ date: d(1, 20), amount: 40000 }], closedOn: null, lastInterestMonth: null,
+        received: { [m(3)]: 2500, [m(2)]: 2500, [m(1)]: 1500 } },
+      { id: "l3", personId: "p3", amount: 150000, rate: 18, start: d(4, 6), note: "", repayments: [{ date: d(2, 28), amount: 150000, closing: true }], closedOn: d(2, 28), lastInterestMonth: m(2),
+        received: { [m(4)]: 2250, [m(3)]: 2250, [m(2)]: 2250 } },
+      { id: "l4", personId: "p1", amount: 75000, rate: 20, start: d(1, 8), note: "", repayments: [], closedOn: null, lastInterestMonth: null,
+        received: { [m(1)]: 1250 } },
+      { id: "l5", personId: "p4", amount: 50000, rate: 31.5, start: `${CUR}-${pad(Math.min(2, now.getDate()))}`, note: "", repayments: [], closedOn: null, lastInterestMonth: null,
+        received: { [CUR]: 1313 } },
+    ],
+  };
+}
+
+let db = seed();
+const S = { view: "dashboard", tab: "monthly", month: CUR, detailId: null, more: false };
+
+/* ============================================================
+   Lending rules
+   - Rate is per year; one month's interest = balance x rate / 12.
+   - Interest is due for every month from the start month onward.
+   - A month's interest is charged on the capital still out at the start of that month,
+     so capital returned mid-month lowers the interest from the next month.
+   - A closed lending produces no interest after its last interest month.
+   ============================================================ */
+const person = (id) => db.people.find((p) => p.id === id);
+const lending = (id) => db.lendings.find((l) => l.id === id);
+const repaid = (l) => sum(l.repayments, (r) => r.amount);
+const outstanding = (l) => l.amount - repaid(l);
+const balanceAtStart = (l, ym) => l.amount - sum(l.repayments.filter((r) => ymOf(r.date) < ym), (r) => r.amount);
+const lastMonth = (l) => (l.closedOn ? l.lastInterestMonth : CUR);
+const monthlyInterest = (balance, rate) => Math.round((balance * rate) / 1200);
+function due(l, ym) {
+  if (ym < ymOf(l.start) || ym > lastMonth(l)) return 0;
+  return monthlyInterest(balanceAtStart(l, ym), l.rate);
+}
+function entry(l, ym) {
+  const d = due(l, ym);
+  const got = Math.min(l.received[ym] || 0, d);
+  return { l, ym, due: d, got, left: d - got, status: got >= d ? "paid" : got > 0 ? "partial" : "unpaid" };
+}
+function monthsOf(l) {
+  const out = [];
+  for (let m = ymOf(l.start); m <= lastMonth(l); m = addMonths(m, 1)) out.push(m);
+  return out;
+}
+const entriesOf = (l) => monthsOf(l).map((m) => entry(l, m));
+const monthEntries = (ym) => db.lendings.map((l) => entry(l, ym)).filter((e) => e.due > 0);
+const overdue = () => db.lendings.flatMap((l) => entriesOf(l).filter((e) => e.ym < CUR && e.left > 0)).sort((a, b) => (a.ym < b.ym ? -1 : 1));
+function totals(ym) {
+  const es = monthEntries(ym);
+  const lent = db.lendings.filter((l) => ymOf(l.start) === ym);
+  return { es, lent, incoming: sum(es, (e) => e.due), realised: sum(es, (e) => e.got), outgoing: sum(lent, (l) => l.amount) };
+}
+const earliest = () => db.lendings.reduce((min, l) => (ymOf(l.start) < min ? ymOf(l.start) : min), CUR);
+
+/* ============================================================
+   Shell
+   ============================================================ */
+function shell(content) {
+  const onLending = S.view !== "dashboard";
+  const side = [
+    ["dashboard", "dash", "Dashboard"], [null, "repeat", "Habits"], [null, "bell", "Reminders"], [null, "trend", "Investments"],
+    ["lending", "coins", "Lending"], [null, "pkg", "Assets"], [null, "line", "Tracker"], [null, "bulb", "Ideas"], [null, "trophy", "Achievements"],
+  ];
+  const isActive = (view) => (view === "lending" ? onLending : view === "dashboard" && !onLending);
+  const navBtn = ([view, ic, label]) =>
+    `<button ${view ? `data-action="nav" data-view="${view}"` : ""} class="${view && isActive(view) ? "active" : ""}">${icon(ic)}${label}</button>`;
+  const more = [["lending", "coins", "Lending"], [null, "pkg", "Assets"], [null, "bell", "Reminders"], [null, "bulb", "Ideas"], [null, "trophy", "Achievements"]];
+  return `
+    <aside class="sidebar">
+      <div class="brand">Atlas</div>
+      <div class="sep"></div>
+      <nav class="side-nav">${side.map(navBtn).join("")}</nav>
+      <div class="sep"></div>
+      <div class="side-user"><span class="avatar">R</span><span style="flex:1">Raveen</span>${icon("logout")}</div>
+    </aside>
+    <main class="main">
+      <div class="proto"><span>Design prototype with sample data. Nothing here is saved.</span><button data-action="reset">Reset sample data</button></div>
+      ${content}
+    </main>
+    ${S.more ? `<div class="more-menu">${more.map(navBtn).join("")}</div>` : ""}
+    <nav class="bottom-nav">
+      <button data-action="nav" data-view="dashboard" class="${onLending ? "" : "active"}">${icon("dash")}<span>Home</span></button>
+      <button>${icon("repeat")}<span>Habits</span></button>
+      <button>${icon("line")}<span>Tracker</span></button>
+      <button>${icon("trend")}<span>Investments</span></button>
+      <button data-action="more" class="${onLending ? "active" : ""}">${icon("more")}<span>More</span></button>
+    </nav>`;
+}
+
+function monthNav() {
+  return `<div class="month-nav">
+    <button class="icon-btn" data-action="month" data-step="-1" ${S.month > earliest() ? "" : "disabled"} aria-label="Previous month">${icon("chevL")}</button>
+    <span class="month-label">${monthLabel(S.month)}</span>
+    <button class="icon-btn" data-action="month" data-step="1" ${S.month < CUR ? "" : "disabled"} aria-label="Next month">${icon("chevR")}</button>
+  </div>`;
+}
+
+/* ============================================================
+   Dashboard
+   ============================================================ */
+function viewDashboard() {
+  const t = totals(S.month);
+  const pct = t.incoming ? Math.round((t.realised / t.incoming) * 100) : 0;
+  const pending = t.incoming - t.realised;
+  const od = sum(overdue(), (e) => e.left);
+  const other = [
+    ["Kite", '<span style="font-size:1.125rem;font-weight:600">Connected</span>'],
+    ["Habits Today", '<span class="dash-card-value mono">3<small>/5</small></span>'],
+    ["Reminders", '<span class="dash-card-value mono">4</span>'],
+    ["Today's P&L", '<span class="dash-card-value mono green">+₹2,340</span>'],
+    ["Ideas", '<span class="dash-card-value mono">12</span>'],
+    ["Achievements", '<span class="dash-card-value mono">7</span>'],
+  ];
+  return `
+    <div style="display:flex;flex-direction:column;gap:1.5rem">
+      <h1>Hey, Raveen</h1>
+      <div class="dash-grid">
+        <section class="card lend-card">
+          <div class="lend-head">
+            <span class="lend-title">${icon("coins")}Lending</span>
+            ${monthNav()}
+          </div>
+          <button class="lend-body" data-action="nav" data-view="lending" aria-label="Open Lending for ${monthLabel(S.month)}">
+            <span class="tri">
+              <span><span class="tri-label">Incoming</span><span class="tri-num mono">${money(t.incoming)}</span><span class="tri-sub">interest expected</span></span>
+              <span><span class="tri-label">Realised Incoming</span><span class="tri-num mono green">${money(t.realised)}</span><span class="tri-sub">interest marked paid</span></span>
+              <span><span class="tri-label">Outgoing</span><span class="tri-num mono">${money(t.outgoing)}</span><span class="tri-sub">money lent out</span></span>
+            </span>
+            <span class="bar"><span style="width:${pct}%"></span></span>
+            <span class="lend-foot">
+              <span>${t.incoming ? (pending ? `${money(pending)} still to collect` : "All interest collected") : "No interest due this month"}</span>
+              ${S.month === CUR && od ? `<span class="amber">${money(od)} overdue from earlier months</span>` : ""}
+            </span>
+          </button>
+        </section>
+        ${other.map(([title, value]) => `<div class="card dash-card"><div class="dash-card-title">${title}</div><div>${value}</div></div>`).join("")}
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   Lending page
+   ============================================================ */
+function interestRow(e, { inDetail = false, showMonth = false } = {}) {
+  const p = person(e.l.personId);
+  const attrs = `data-l="${e.l.id}" data-m="${e.ym}"`;
+  const title = inDetail
+    ? `<span class="row-title">${monthLabel(e.ym)}</span>`
+    : `<button class="row-title" data-action="open" data-id="${e.l.id}">${esc(p.name)}</button>`;
+  const meta = inDetail
+    ? `on ${money(balanceAtStart(e.l, e.ym))}`
+    : `${money(balanceAtStart(e.l, e.ym))} at ${rateLabel(e.l.rate)}${showMonth ? ` · ${monthLabel(e.ym)}` : ""}`;
+  const amount = e.status === "partial" ? `${money(e.got)} <small>of ${money(e.due)}</small>` : money(e.due);
+  const actions = {
+    paid: `<span class="tag green">${icon("check")}Paid</span><button class="btn btn-ghost btn-sm" data-action="pay-undo" ${attrs}>Undo</button>`,
+    partial: `<span class="tag amber">${money(e.left)} left</span><button class="btn btn-outline btn-sm" data-action="pay-part" ${attrs}>Add payment</button><button class="btn btn-primary btn-sm" data-action="pay-full" ${attrs}>Mark paid</button>`,
+    unpaid: `<button class="btn btn-outline btn-sm" data-action="pay-part" ${attrs}>Part paid</button><button class="btn btn-primary btn-sm" data-action="pay-full" ${attrs}>Mark paid</button>`,
+  }[e.status];
+  return `<div class="card row ${showMonth ? "overdue" : ""}">
+    <div class="row-top">${title}<span class="row-amount mono">${amount}</span></div>
+    <div class="row-bottom"><span class="row-meta">${meta}</span><span class="row-actions">${actions}</span></div>
+  </div>`;
+}
+
+function monthlyTab() {
+  const t = totals(S.month);
+  const od = S.month === CUR ? overdue() : [];
+  const pending = t.incoming - t.realised;
+  const pct = t.incoming ? Math.round((t.realised / t.incoming) * 100) : 0;
+  const paidCount = t.es.filter((e) => e.status === "paid").length;
+  return `
+    <div class="section">
+      <div class="month-row">
+        ${monthNav()}
+        ${S.month !== CUR ? `<button class="link" data-action="month-now">Back to this month</button>` : ""}
+      </div>
+      <div class="stats three">
+        <div class="card stat">
+          <div class="stat-label">Incoming</div>
+          <div class="stat-value mono">${money(t.incoming)}</div>
+          <div class="stat-sub">${t.es.length ? `interest from ${plural(t.es.length, "lending")}` : "no interest due"}</div>
+        </div>
+        <div class="card stat">
+          <div class="stat-label">Realised Incoming</div>
+          <div class="stat-value mono green">${money(t.realised)}</div>
+          <div class="stat-sub">${t.incoming ? (pending ? `${money(pending)} still pending` : "all collected") : "nothing to collect"}</div>
+        </div>
+        <div class="card stat wide">
+          <div class="stat-label">Outgoing</div>
+          <div class="stat-value mono">${money(t.outgoing)}</div>
+          <div class="stat-sub">${t.lent.length ? `${plural(t.lent.length, "new lending")}` : "nothing lent"}</div>
+        </div>
+      </div>
+      <div class="bar" title="${pct}% of this month's interest collected"><span style="width:${pct}%"></span></div>
+    </div>
+
+    ${od.length ? `
+    <div class="section">
+      <div class="section-head"><h2 class="section-title amber">Overdue</h2><span class="section-side mono amber">${money(sum(od, (e) => e.left))}</span></div>
+      <div class="list">${od.map((e) => interestRow(e, { showMonth: true })).join("")}</div>
+    </div>` : ""}
+
+    <div class="section">
+      <div class="section-head">
+        <h2 class="section-title">Interest for ${monthLabel(S.month)}</h2>
+        ${t.es.length ? `<span class="section-side">${paidCount} of ${t.es.length} paid</span>` : ""}
+      </div>
+      ${t.es.length ? `<div class="list">${t.es.map((e) => interestRow(e)).join("")}</div>` : `<p class="empty">No interest was due in ${monthLabel(S.month)}.</p>`}
+    </div>
+
+    ${t.lent.length ? `
+    <div class="section">
+      <div class="section-head"><h2 class="section-title">Lent in ${monthLabel(S.month)}</h2><span class="section-side mono">${money(t.outgoing)}</span></div>
+      <div class="list">${t.lent.map((l) => `
+        <div class="card row">
+          <div class="row-top"><button class="row-title" data-action="open" data-id="${l.id}">${esc(person(l.personId).name)}</button><span class="row-amount mono">${money(l.amount)}</span></div>
+          <div class="row-bottom"><span class="row-meta">${dateLabel(l.start)} · ${rateLabel(l.rate)} a year</span></div>
+        </div>`).join("")}</div>
+    </div>` : ""}`;
+}
+
+function lendingCard(l) {
+  const p = person(l.personId);
+  const closed = !!l.closedOn;
+  const od = sum(entriesOf(l).filter((e) => e.ym < CUR), (e) => e.left);
+  const returned = repaid(l);
+  const meta = closed
+    ? `${rateLabel(l.rate)} · ${dateLabel(l.start)} to ${dateLabel(l.closedOn)}`
+    : `${rateLabel(l.rate)} · since ${dateLabel(l.start)}${returned ? ` · ${money(returned)} returned` : ""}`;
+  const sub = closed
+    ? "Closed"
+    : `${money(monthlyInterest(outstanding(l), l.rate))} / month`;
+  return `<button class="card lcard ${closed ? "closed" : ""}" data-action="open" data-id="${l.id}">
+    <span class="avatar">${esc(initials(p.name))}</span>
+    <span class="lc-main"><span class="lc-name">${esc(p.name)}</span><span class="lc-sub">${meta}</span></span>
+    <span class="lc-right">
+      <span class="lc-amt mono">${money(closed ? l.amount : outstanding(l))}</span>
+      <span class="lc-sub mono">${sub}</span>
+      ${od ? `<span class="lc-sub mono amber">${money(od)} overdue</span>` : ""}
+    </span>
+  </button>`;
+}
+
+function lendingsTab() {
+  const active = db.lendings.filter((l) => !l.closedOn);
+  const closed = db.lendings.filter((l) => l.closedOn);
+  const people = new Set(active.map((l) => l.personId)).size;
+  return `
+    <div class="stats">
+      <div class="card stat">
+        <div class="stat-label">Capital Out Now</div>
+        <div class="stat-value mono">${money(sum(active, outstanding))}</div>
+        <div class="stat-sub">${plural(active.length, "lending")} with ${plural(people, "person").replace("persons", "people")}</div>
+      </div>
+      <div class="card stat">
+        <div class="stat-label">Interest Per Month</div>
+        <div class="stat-value mono">${money(sum(active, (l) => monthlyInterest(outstanding(l), l.rate)))}</div>
+        <div class="stat-sub">at today's balances</div>
+      </div>
+    </div>
+    <div class="section">
+      <h2 class="section-title">Active</h2>
+      ${active.length ? `<div class="list">${active.map(lendingCard).join("")}</div>` : `<p class="empty">No active lendings.</p>`}
+    </div>
+    ${closed.length ? `<div class="section"><h2 class="section-title">Closed</h2><div class="list">${closed.map(lendingCard).join("")}</div></div>` : ""}`;
+}
+
+function viewLending() {
+  const tab = (id, label) => `<button role="tab" aria-selected="${S.tab === id}" data-action="tab" data-tab="${id}">${label}</button>`;
+  return `<div class="page">
+    <div class="page-head"><h1>Lending</h1><button class="btn btn-primary btn-sm" data-action="new">${icon("plus")}New Lending</button></div>
+    <div class="seg" role="tablist">${tab("monthly", "Monthly")}${tab("lendings", "Lendings")}</div>
+    ${S.tab === "monthly" ? monthlyTab() : lendingsTab()}
+  </div>`;
+}
+
+/* ============================================================
+   Lending detail
+   ============================================================ */
+function viewDetail() {
+  const l = lending(S.detailId);
+  const p = person(l.personId);
+  const closed = !!l.closedOn;
+  const es = entriesOf(l).reverse();
+  const received = sum(es, (e) => e.got);
+  const pending = sum(es, (e) => e.left);
+  const others = db.lendings.filter((x) => x.personId === l.personId && x.id !== l.id);
+  let balance = l.amount;
+  const capital = [
+    `<div class="card row"><div class="row-top"><span class="row-title">Lent</span><span class="row-amount mono">${money(l.amount)}</span></div><div class="row-bottom"><span class="row-meta">${dateLabel(l.start)}</span></div></div>`,
+    ...[...l.repayments].sort((a, b) => (a.date < b.date ? -1 : 1)).map((r) => {
+      balance -= r.amount;
+      return `<div class="card row"><div class="row-top"><span class="row-title">${r.closing ? "Closed, capital returned" : "Capital returned"}</span><span class="row-amount mono">${money(r.amount)}</span></div><div class="row-bottom"><span class="row-meta">${dateLabel(r.date)} · ${balance ? `${money(balance)} still out` : "nothing left out"}</span></div></div>`;
+    }),
+  ].reverse();
+  return `<div class="page">
+    <button class="back" data-action="back">${icon("back")}Lending</button>
+    <div class="detail-head">
+      <div class="detail-name"><h1>${esc(p.name)}</h1><span class="badge ${closed ? "badge-secondary" : "badge-green"}">${closed ? "Closed" : "Active"}</span></div>
+      <p class="muted">Lent ${money(l.amount)} on ${dateLabel(l.start)} at ${rateLabel(l.rate)} a year${closed ? `. Closed on ${dateLabel(l.closedOn)}.` : ""}</p>
+    </div>
+    ${l.note ? `<p class="note">${esc(l.note)}</p>` : ""}
+    <div class="stats four">
+      <div class="card stat"><div class="stat-label">Capital Out</div><div class="stat-value mono">${money(outstanding(l))}</div><div class="stat-sub">${closed ? "fully returned" : repaid(l) ? `of ${money(l.amount)}` : "nothing returned yet"}</div></div>
+      <div class="card stat"><div class="stat-label">Interest Per Month</div><div class="stat-value mono">${closed ? "₹0" : money(monthlyInterest(outstanding(l), l.rate))}</div><div class="stat-sub">${closed ? "stopped" : `${rateLabel(l.rate)} a year`}</div></div>
+      <div class="card stat"><div class="stat-label">Interest Received</div><div class="stat-value mono green">${money(received)}</div><div class="stat-sub">over ${plural(es.length, "month")}</div></div>
+      <div class="card stat"><div class="stat-label">Interest Pending</div><div class="stat-value mono ${pending ? "amber" : ""}">${money(pending)}</div><div class="stat-sub">${pending ? "not yet paid" : "all paid up"}</div></div>
+    </div>
+    ${closed ? "" : `<div class="detail-actions">
+      <button class="btn btn-outline" data-action="repay" data-l="${l.id}">Record capital returned</button>
+      <button class="btn btn-outline" data-action="close" data-l="${l.id}">Close lending</button>
+    </div>`}
+    <div class="section">
+      <h2 class="section-title">Interest by month</h2>
+      ${es.length ? `<div class="list">${es.map((e) => interestRow(e, { inDetail: true })).join("")}</div>` : `<p class="empty">No interest months on this lending.</p>`}
+    </div>
+    <div class="section">
+      <h2 class="section-title">Capital</h2>
+      <div class="list">${capital.join("")}</div>
+    </div>
+    ${others.length ? `<div class="section"><h2 class="section-title">Other lendings with ${esc(p.name)}</h2><div class="list">${others.map(lendingCard).join("")}</div></div>` : ""}
+  </div>`;
+}
+
+/* ============================================================
+   Dialogs
+   ============================================================ */
+function closeDialog() { $("#dialog-root").innerHTML = ""; }
+
+function openDialog({ title, desc, body, submitLabel, onMount, onSubmit }) {
+  const root = $("#dialog-root");
+  root.innerHTML = `
+    <div class="backdrop" data-action="dialog-cancel"></div>
+    <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title" novalidate autocomplete="off">
+      <button type="button" class="icon-btn dlg-x" data-action="dialog-cancel" aria-label="Close">${icon("x")}</button>
+      <div class="dlg-head"><h2 id="dlg-title">${title}</h2>${desc ? `<p>${desc}</p>` : ""}</div>
+      <div class="dlg-body">${body}</div>
+      <p class="dlg-error" role="alert" hidden></p>
+      <div class="dlg-foot">
+        <button type="button" class="btn btn-outline" data-action="dialog-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary">${submitLabel}</button>
+      </div>
+    </form>`;
+  const form = $("form", root);
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const error = onSubmit(form);
+    if (error) {
+      const el = $(".dlg-error", form);
+      el.textContent = error;
+      el.hidden = false;
+      return;
+    }
+    closeDialog();
+    render();
+  });
+  if (onMount) onMount(form);
+  const first = $("[data-autofocus]", form) || $("input", form);
+  if (first) { first.focus(); if (first.select) first.select(); }
+}
+
+/** Keeps an amount field formatted with Indian digit grouping while typing. */
+function groupDigits(input) {
+  input.addEventListener("input", () => {
+    const digits = input.value.replace(/\D/g, "");
+    input.value = digits ? inr.format(Number(digits)) : "";
+  });
+}
+
+function dialogNew() {
+  openDialog({
+    title: "New Lending",
+    desc: "Money you are lending out. Interest starts from the month you lend.",
+    submitLabel: "Save lending",
+    body: `
+      <div class="field">
+        <label for="f-person">Person</label>
+        <div class="combo">
+          <input type="text" id="f-person" name="person" placeholder="Type a name" data-autofocus />
+          <div class="combo-list" hidden></div>
+        </div>
+        <span class="hint" data-person-hint></span>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="f-amount">Amount</label><div class="affix start"><i>₹</i><input type="text" id="f-amount" name="amount" inputmode="numeric" placeholder="1,00,000" /></div></div>
+        <div class="field"><label for="f-rate">Interest per year</label><div class="affix end"><input type="text" id="f-rate" name="rate" inputmode="decimal" placeholder="24" /><i>%</i></div></div>
+      </div>
+      <div class="field"><label for="f-date">Date lent</label><input type="date" id="f-date" name="date" value="${TODAY}" max="${TODAY}" /></div>
+      <label class="check" data-backfill hidden><input type="checkbox" name="backfill" checked /><span data-backfill-text></span></label>
+      <div class="field"><label for="f-note">Note <em>optional</em></label><input type="text" id="f-note" name="note" /></div>
+      <div class="preview" data-preview></div>`,
+    onMount(form) {
+      const f = form.elements;
+      const list = $(".combo-list", form);
+      const findPerson = (name) => db.people.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
+      groupDigits(f.amount);
+
+      const refreshPerson = (showList) => {
+        const q = f.person.value.trim();
+        const exact = findPerson(q);
+        const matches = db.people.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()));
+        const count = (p) => db.lendings.filter((l) => l.personId === p.id).length;
+        list.innerHTML =
+          matches.map((p) => `<button type="button" data-name="${esc(p.name)}"><span>${esc(p.name)}</span><small>${plural(count(p), "lending")}</small></button>`).join("") +
+          (q && !exact ? `<button type="button" class="create" data-name="${esc(q)}"><span>Create "${esc(q)}"</span></button>` : "");
+        list.hidden = !showList || !list.innerHTML;
+        $("[data-person-hint]", form).textContent = !q ? "" : exact ? `Existing person, ${plural(count(exact), "lending")} so far` : "New person, will be added to your list";
+      };
+      f.person.addEventListener("input", () => refreshPerson(true));
+      f.person.addEventListener("focus", () => refreshPerson(true));
+      f.person.addEventListener("blur", () => { list.hidden = true; });
+      list.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        const btn = ev.target.closest("button");
+        if (!btn) return;
+        f.person.value = btn.dataset.name;
+        refreshPerson(false);
+        f.amount.focus();
+      });
+
+      const refreshPreview = () => {
+        const amount = parseNum(f.amount.value), rate = parseNum(f.rate.value), startYm = ymOf(f.date.value || TODAY);
+        const earlier = [];
+        for (let m = startYm; m < CUR; m = addMonths(m, 1)) earlier.push(m);
+        $("[data-backfill]", form).hidden = earlier.length === 0;
+        $("[data-backfill-text]", form).textContent = `Interest for ${earlier.length === 1 ? monthLabel(earlier[0]) : `the ${earlier.length} months before ${monthLabel(CUR)}`} is already paid`;
+        $("[data-preview]", form).innerHTML = amount && rate
+          ? `<b class="mono">${money(monthlyInterest(amount, rate))}</b> interest every month, starting ${monthLabel(startYm)}.`
+          : "Enter an amount and a rate to see the monthly interest.";
+      };
+      ["amount", "rate", "date"].forEach((n) => f[n].addEventListener("input", refreshPreview));
+      refreshPerson(false);
+      refreshPreview();
+    },
+    onSubmit(form) {
+      const f = form.elements;
+      const name = f.person.value.trim().replace(/\s+/g, " ");
+      const amount = parseNum(f.amount.value), rate = parseNum(f.rate.value), date = f.date.value;
+      if (!name) return "Enter the person's name.";
+      if (!amount) return "Enter the amount you lent.";
+      if (!rate) return "Enter the interest rate.";
+      if (!date || date > TODAY) return "Pick the date you lent the money. It cannot be in the future.";
+      let p = db.people.find((x) => x.name.toLowerCase() === name.toLowerCase());
+      if (!p) { p = { id: uid(), name }; db.people.push(p); }
+      const l = { id: uid(), personId: p.id, amount, rate, start: date, note: f.note.value.trim(), repayments: [], closedOn: null, lastInterestMonth: null, received: {} };
+      if (f.backfill.checked) for (let m = ymOf(date); m < CUR; m = addMonths(m, 1)) l.received[m] = monthlyInterest(amount, rate);
+      db.lendings.push(l);
+      Object.assign(S, { view: "lending", tab: "monthly", month: ymOf(date) });
+      toast(`Lent ${money(amount)} to ${p.name}`);
+    },
+  });
+}
+
+function dialogPay(l, ym) {
+  const e = entry(l, ym);
+  openDialog({
+    title: "Record interest",
+    desc: `${esc(person(l.personId).name)} · ${monthLabel(ym)}`,
+    submitLabel: "Save payment",
+    body: `
+      <div class="preview">
+        <div class="kv"><span>Interest due</span><b class="mono">${money(e.due)}</b></div>
+        <div class="kv"><span>Received so far</span><b class="mono">${money(e.got)}</b></div>
+      </div>
+      <div class="field">
+        <label for="f-pay">Amount received now</label>
+        <div class="affix start"><i>₹</i><input type="text" id="f-pay" name="amount" inputmode="numeric" value="${inr.format(e.left)}" /></div>
+        <span class="hint">Up to ${money(e.left)}. Enter less and the rest stays pending.</span>
+      </div>`,
+    onMount: (form) => groupDigits(form.elements.amount),
+    onSubmit(form) {
+      const amount = parseNum(form.elements.amount.value);
+      if (!amount) return "Enter the amount you received.";
+      if (amount > e.left) return `Only ${money(e.left)} is left for ${monthLabel(ym)}.`;
+      l.received[ym] = e.got + amount;
+      toast(amount === e.left ? `${monthLabel(ym)} interest fully paid` : `${money(amount)} recorded, ${money(e.left - amount)} left`);
+    },
+  });
+}
+
+function dialogRepay(l) {
+  const out = outstanding(l);
+  openDialog({
+    title: "Record capital returned",
+    desc: `${esc(person(l.personId).name)} is returning part of the ${money(out)} still out.`,
+    submitLabel: "Save",
+    body: `
+      <div class="row2">
+        <div class="field"><label for="f-repay">Amount returned</label><div class="affix start"><i>₹</i><input type="text" id="f-repay" name="amount" inputmode="numeric" data-autofocus /></div></div>
+        <div class="field"><label for="f-rdate">Date</label><input type="date" id="f-rdate" name="date" value="${TODAY}" min="${l.start}" max="${TODAY}" /></div>
+      </div>
+      <div class="preview" data-preview></div>`,
+    onMount(form) {
+      const f = form.elements;
+      groupDigits(f.amount);
+      const refresh = () => {
+        const amount = parseNum(f.amount.value);
+        const next = addMonths(ymOf(f.date.value || TODAY), 1);
+        $("[data-preview]", form).innerHTML =
+          !amount ? `Interest is ${money(monthlyInterest(out, l.rate))} a month on ${money(out)} right now.`
+          : amount >= out ? `That is everything still out. Use <b>Close lending</b> to take back the full amount.`
+          : `<b class="mono">${money(out - amount)}</b> stays out. Interest becomes <b class="mono">${money(monthlyInterest(out - amount, l.rate))}</b> a month from ${monthLabel(next)}.`;
+      };
+      f.amount.addEventListener("input", refresh);
+      f.date.addEventListener("input", refresh);
+      refresh();
+    },
+    onSubmit(form) {
+      const amount = parseNum(form.elements.amount.value), date = form.elements.date.value;
+      if (!amount) return "Enter the amount returned.";
+      if (amount >= out) return "That is the full amount. Use Close lending instead.";
+      if (!date || date < l.start || date > TODAY) return "Pick a date between the day you lent and today.";
+      l.repayments.push({ date, amount });
+      toast(`${money(amount)} capital returned`);
+    },
+  });
+}
+
+function dialogClose(l) {
+  const out = outstanding(l);
+  const unpaid = (throughYm) => sum(entriesOf(l).filter((e) => e.ym < throughYm), (e) => e.left);
+  openDialog({
+    title: "Close lending",
+    desc: `${esc(person(l.personId).name)} has returned the capital. No interest is added after this.`,
+    submitLabel: "Close lending",
+    body: `
+      <div class="preview"><div class="kv"><span>Capital coming back</span><b class="mono">${money(out)}</b></div></div>
+      <div class="field"><label for="f-cdate">Date closed</label><input type="date" id="f-cdate" name="date" value="${TODAY}" min="${l.start}" max="${TODAY}" /></div>
+      <label class="check"><input type="checkbox" name="include" checked /><span data-include-text></span></label>
+      <p class="hint" data-unpaid></p>`,
+    onMount(form) {
+      const f = form.elements;
+      const refresh = () => {
+        const ym = ymOf(f.date.value || TODAY);
+        $("[data-include-text]", form).innerHTML = `Interest for ${monthLabel(ym)} is still due <span class="mono muted">(${money(monthlyInterest(balanceAtStart(l, ym), l.rate))})</span>`;
+        const owed = unpaid(ym);
+        $("[data-unpaid]", form).textContent = owed ? `${money(owed)} of earlier interest is unpaid. It stays under Overdue until you mark it paid.` : "";
+      };
+      f.date.addEventListener("input", refresh);
+      refresh();
+    },
+    onSubmit(form) {
+      const date = form.elements.date.value;
+      if (!date || date < l.start || date > TODAY) return "Pick a date between the day you lent and today.";
+      const ym = ymOf(date);
+      l.repayments.push({ date, amount: out, closing: true });
+      l.closedOn = date;
+      l.lastInterestMonth = form.elements.include.checked ? ym : addMonths(ym, -1);
+      toast("Lending closed");
+    },
+  });
+}
+
+/* ============================================================
+   Wiring
+   ============================================================ */
+let toastTimer;
+function toast(message) {
+  const el = $("#toast");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+function render() {
+  const content = S.view === "dashboard" ? viewDashboard() : S.view === "detail" ? viewDetail() : viewLending();
+  $("#app").innerHTML = shell(content);
+}
+
+function go(patch) {
+  Object.assign(S, patch);
+  render();
+  window.scrollTo(0, 0);
+}
+
+document.addEventListener("click", (ev) => {
+  const el = ev.target.closest("[data-action]");
+  const action = el && el.dataset.action;
+  if (S.more && action !== "more") { S.more = false; render(); }
+  if (!el) return;
+  const l = el.dataset.l ? lending(el.dataset.l) : null;
+  const m = el.dataset.m;
+  switch (action) {
+    case "nav": return go({ view: el.dataset.view });
+    case "more": S.more = !S.more; return render();
+    case "tab": S.tab = el.dataset.tab; return render();
+    case "month": S.month = addMonths(S.month, Number(el.dataset.step)); return render();
+    case "month-now": S.month = CUR; return render();
+    case "open": return go({ view: "detail", detailId: el.dataset.id });
+    case "back": return go({ view: "lending" });
+    case "new": return dialogNew();
+    case "pay-part": return dialogPay(l, m);
+    case "repay": return dialogRepay(l);
+    case "close": return dialogClose(l);
+    case "pay-full": {
+      const e = entry(l, m);
+      l.received[m] = e.due;
+      toast(`${money(e.left)} from ${person(l.personId).name} marked paid`);
+      return render();
+    }
+    case "pay-undo": delete l.received[m]; toast("Marked as not paid"); return render();
+    case "dialog-cancel": return closeDialog();
+    case "reset": db = seed(); closeDialog(); toast("Sample data reset"); return go({ view: "dashboard", tab: "monthly", month: CUR, detailId: null });
+  }
+});
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Escape") return;
+  if ($("#dialog-root").innerHTML) closeDialog();
+  else if (S.more) { S.more = false; render(); }
+});
+
+render();
+</script>
+</body>
+</html>
