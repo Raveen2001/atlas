@@ -263,6 +263,14 @@ export const EARLIEST_LENT_ON = "2000-01-01"
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
+/** Blank is an error so an empty field is not treated as 0%. Zero is allowed. */
+export function interestRateError(rateText: string): string | null {
+  if (rateText.trim() === "") return "Enter the interest rate."
+  const rate = Number(rateText)
+  if (!Number.isFinite(rate) || rate < 0) return "Enter the interest rate."
+  return null
+}
+
 export function lentOnError(lentOn: string, today: string): string | null {
   if (!DATE_PATTERN.test(lentOn) || lentOn > today) {
     return "Pick the date you lent the money. It cannot be in the future."

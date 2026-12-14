@@ -269,6 +269,30 @@ describe("lentOnError", () => {
   })
 })
 
+describe("interestRateError", () => {
+  it("accepts zero and positive rates", () => {
+    expect(u.interestRateError("0")).toBeNull()
+    expect(u.interestRateError("0.0")).toBeNull()
+    expect(u.interestRateError("24")).toBeNull()
+    expect(u.interestRateError("31.5")).toBeNull()
+  })
+
+  it("refuses a blank rate, so an empty field is not treated as 0%", () => {
+    expect(u.interestRateError("")).toBe("Enter the interest rate.")
+    expect(u.interestRateError("   ")).toBe("Enter the interest rate.")
+  })
+
+  it("refuses a negative rate", () => {
+    expect(u.interestRateError("-1")).toBe("Enter the interest rate.")
+  })
+})
+
+describe("monthlyInterest at 0%", () => {
+  it("is zero", () => {
+    expect(u.monthlyInterest(200000, 0)).toBe(0)
+  })
+})
+
 describe("addMonths with early years", () => {
   it("keeps four-digit years", () => {
     expect(u.addMonths("0999-12", 1)).toBe("1000-01")

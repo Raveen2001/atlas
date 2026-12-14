@@ -21,6 +21,7 @@ import {
   EARLIEST_LENT_ON,
   formatMonth,
   formatRupees,
+  interestRateError,
   lentOnError,
   monthKey,
   monthlyInterest,
@@ -83,7 +84,8 @@ function LendingForm({
   const submit = async () => {
     if (!normalizeName(personName)) return setError("Enter the person's name.")
     if (!(amountNumber > 0)) return setError("Enter the amount you lent.")
-    if (!(rateNumber > 0)) return setError("Enter the interest rate.")
+    const rateError = interestRateError(rate)
+    if (rateError) return setError(rateError)
     if (dateError) return setError(dateError)
     setError(null)
     setSaving(true)
@@ -180,7 +182,7 @@ function LendingForm({
         </Field>
 
         <Preview>
-          {amountNumber > 0 && rateNumber > 0 ? (
+          {amountNumber > 0 && rate.trim() !== "" && rateNumber >= 0 ? (
             <>
               <b className="font-mono">
                 {formatRupees(monthlyInterest(amountNumber, rateNumber))}

@@ -117,7 +117,7 @@ Four tables. All ids are `uuid default gen_random_uuid()`. All have
 **`lendings`**
 - `person_id uuid not null references lending_people(id) on delete restrict`
 - `amount numeric(14,2) not null check (amount > 0)`
-- `interest_rate numeric(6,3) not null check (interest_rate > 0)`:
+- `interest_rate numeric(6,3) not null check (interest_rate >= 0)`:
   percent per year, so `31.5` means 31.5%.
 - `lent_on date not null`
 - `note text`

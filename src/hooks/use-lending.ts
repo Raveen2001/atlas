@@ -17,6 +17,7 @@ import {
   formatRupees,
   interestEntry,
   lastInterestMonthFor,
+  interestRateError,
   lentOnError,
   monthKey,
   monthlyInterest,
@@ -84,7 +85,9 @@ export function useLending() {
         const name = normalizeName(form.personName)
         if (!name) return reject("Enter the person's name.")
         if (!(form.amount > 0)) return reject("Enter the amount you lent.")
-        if (!(form.interestRate > 0)) return reject("Enter the interest rate.")
+        if (interestRateError(String(form.interestRate))) {
+          return reject("Enter the interest rate.")
+        }
         const today = syncToday()
         const currentMonth = monthKey(today)
         const dateError = lentOnError(form.lentOn, today)
@@ -113,6 +116,10 @@ export function useLending() {
 
           if (form.earlierMonthsPaid) {
             const interest = monthlyInterest(form.amount, form.interestRate)
+            // Interest payments must be > 0 in the database; skip at 0%.
+            if (interest <= 0) {
+              return `Lent ${formatRupees(form.amount)} to ${person.name}`
+            }
             try {
               await api.createInterestPayments(
                 uid,
