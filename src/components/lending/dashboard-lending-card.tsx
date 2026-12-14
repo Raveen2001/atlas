@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useNavigate } from "react-router"
 import { HandCoins } from "lucide-react"
+import { DashboardFigure } from "@/components/dashboard-figure"
 import { Card } from "@/components/ui/card"
 import { MonthStepper } from "@/components/lending/month-stepper"
 import { useLending } from "@/hooks/use-lending"
@@ -12,7 +13,6 @@ import {
   monthTotals,
   overdueEntries,
 } from "@/lib/lending-utils"
-import { cn } from "@/lib/utils"
 import type { MonthKey } from "@/types/lending"
 
 /** The month's Incoming, Realised Incoming and Outgoing on the dashboard. */
@@ -71,15 +71,15 @@ export function DashboardLendingCard() {
         className="flex w-full flex-col gap-3 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <span className="flex flex-col gap-1.5 sm:grid sm:grid-cols-3 sm:gap-4">
-          <Figure label="Incoming" value={amount(totals.incoming)} sub="interest expected" />
-          <Figure
+          <DashboardFigure label="Incoming" value={amount(totals.incoming)} sub="interest expected" />
+          <DashboardFigure
             label="Realised Incoming"
             value={amount(totals.realised)}
             sub="interest marked paid"
             valueClassName="text-green-600"
             divided
           />
-          <Figure
+          <DashboardFigure
             label="Outgoing"
             value={amount(totals.outgoing)}
             sub="money lent out"
@@ -104,39 +104,5 @@ export function DashboardLendingCard() {
         </span>
       </button>
     </Card>
-  )
-}
-
-/** One of the three numbers: a row on a phone, a column from 640px. */
-function Figure({
-  label,
-  value,
-  sub,
-  valueClassName,
-  divided,
-}: {
-  label: string
-  value: string
-  sub: string
-  valueClassName?: string
-  divided?: boolean
-}) {
-  return (
-    <span
-      className={cn(
-        "flex items-baseline justify-between gap-3 sm:flex-col sm:items-start sm:justify-start sm:gap-0",
-        divided && "sm:border-l sm:pl-4",
-      )}
-    >
-      <span className="text-sm text-muted-foreground sm:text-xs sm:font-medium">
-        {label}
-      </span>
-      <span
-        className={cn("font-mono text-xl font-bold sm:text-3xl", valueClassName)}
-      >
-        {value}
-      </span>
-      <span className="hidden text-xs text-muted-foreground sm:block">{sub}</span>
-    </span>
   )
 }
