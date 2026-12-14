@@ -11,6 +11,7 @@ export function InterestRow({
   title,
   meta,
   overdue,
+  disabled,
   onOpen,
   onMarkPaid,
   onPartPaid,
@@ -20,6 +21,8 @@ export function InterestRow({
   title: string
   meta: string
   overdue?: boolean
+  /** True while a change is being saved: the row's actions cannot be used. */
+  disabled?: boolean
   onOpen?: () => void
   onMarkPaid: () => void
   onPartPaid: () => void
@@ -72,6 +75,7 @@ export function InterestRow({
                   variant="ghost"
                   size="sm"
                   className="text-muted-foreground"
+                  disabled={disabled}
                   onClick={onUndo}
                 >
                   Undo
@@ -84,20 +88,20 @@ export function InterestRow({
               <span className="text-xs font-medium text-amber-600">
                 {formatRupees(entry.left)} left
               </span>
-              <Button variant="outline" size="sm" onClick={onPartPaid}>
+              <Button variant="outline" size="sm" disabled={disabled} onClick={onPartPaid}>
                 Add payment
               </Button>
-              <Button size="sm" onClick={onMarkPaid}>
+              <Button size="sm" disabled={disabled} onClick={onMarkPaid}>
                 Mark paid
               </Button>
             </>
           )}
           {entry.status === "unpaid" && (
             <>
-              <Button variant="outline" size="sm" onClick={onPartPaid}>
+              <Button variant="outline" size="sm" disabled={disabled} onClick={onPartPaid}>
                 Part paid
               </Button>
-              <Button size="sm" onClick={onMarkPaid}>
+              <Button size="sm" disabled={disabled} onClick={onMarkPaid}>
                 Mark paid
               </Button>
             </>

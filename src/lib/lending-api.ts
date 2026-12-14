@@ -30,30 +30,44 @@ export function isUniqueViolation(error: unknown): boolean {
   )
 }
 
+// The API returns at most this many rows for one request, whatever is asked
+// for. A table with more rows has to be read a page at a time; a single
+// request would silently leave out the newest rows.
+const PAGE_SIZE = 1000
+
+/** Every row the user has in `table`, oldest first by `orderBy`. */
+async function fetchAll(table: string, userId: string, orderBy: string): Promise<Row[]> {
+  const rows: Row[] = []
+  for (;;) {
+    const { data, count, error } = await supabase
+      .from(table)
+      .select("*", { count: "exact" })
+      .eq("user_id", userId)
+      .order(orderBy)
+      // A second key keeps the order the same from one page to the next.
+      .order("id")
+      .range(rows.length, rows.length + PAGE_SIZE - 1)
+    if (error) throw error
+    rows.push(...(data ?? []))
+    // Stop on the reported total rather than on a short page, so a server
+    // that caps pages lower than PAGE_SIZE is still read to the end.
+    if (!data || data.length === 0 || count === null || rows.length >= count) return rows
+  }
+}
+
 export async function fetchLendingData(userId: string): Promise<LendingData> {
   const [people, lendings, repayments, payments] = await Promise.all([
-    supabase.from("lending_people").select("*").eq("user_id", userId).order("name"),
-    supabase.from("lendings").select("*").eq("user_id", userId).order("lent_on"),
-    supabase
-      .from("lending_capital_repayments")
-      .select("*")
-      .eq("user_id", userId)
-      .order("repaid_on"),
-    supabase
-      .from("lending_interest_payments")
-      .select("*")
-      .eq("user_id", userId)
-      .order("interest_month"),
+    fetchAll("lending_people", userId, "name"),
+    fetchAll("lendings", userId, "lent_on"),
+    fetchAll("lending_capital_repayments", userId, "repaid_on"),
+    fetchAll("lending_interest_payments", userId, "interest_month"),
   ])
 
-  const failed = [people, lendings, repayments, payments].find((r) => r.error)
-  if (failed?.error) throw failed.error
-
   return {
-    people: (people.data ?? []) as LendingPerson[],
-    lendings: (lendings.data ?? []).map(parseLending),
-    repayments: (repayments.data ?? []).map((row) => parseAmount<CapitalRepayment>(row)),
-    payments: (payments.data ?? []).map((row) => parseAmount<InterestPayment>(row)),
+    people: people as unknown as LendingPerson[],
+    lendings: lendings.map(parseLending),
+    repayments: repayments.map((row) => parseAmount<CapitalRepayment>(row)),
+    payments: payments.map((row) => parseAmount<InterestPayment>(row)),
   }
 }
 

@@ -50,7 +50,8 @@ export function monthStart(month: MonthKey): string {
 export function addMonths(month: MonthKey, count: number): MonthKey {
   const [year, monthNumber] = month.split("-").map(Number)
   const index = year * 12 + (monthNumber - 1) + count
-  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`
+  const nextYear = String(Math.floor(index / 12)).padStart(4, "0")
+  return `${nextYear}-${String((index % 12) + 1).padStart(2, "0")}`
 }
 
 /** Today's date on this device, as "yyyy-MM-dd". */
@@ -195,6 +196,9 @@ export function monthTotals(
       data.payments.filter((p) => monthKey(p.interest_month) === month),
       (p) => p.amount,
     ),
+    // Added up lending by lending. Incoming minus realised would let one
+    // lending's overpayment hide what another still owes.
+    pending: sum(entries, (entry) => entry.left),
     outgoing: sum(lent, (lending) => lending.amount),
     entries,
     lent,
@@ -204,7 +208,8 @@ export function monthTotals(
 /** Share of a month's interest that has come in, as a whole percent from 0 to 100. */
 export function collectedPercent(totals: MonthTotals): number {
   if (totals.incoming <= 0) return 0
-  return Math.min(100, Math.round((totals.realised / totals.incoming) * 100))
+  const collected = totals.incoming - totals.pending
+  return Math.max(0, Math.min(100, Math.round((collected / totals.incoming) * 100)))
 }
 
 /** Interest from before the current month that is not fully paid, oldest first. */
@@ -233,6 +238,37 @@ export function monthsBefore(lentOn: string, currentMonth: MonthKey): MonthKey[]
     months.push(month)
   }
   return months
+}
+
+// ---------- Form input ----------
+
+// Largest amount a form accepts: ten digits, a little under ₹1,000 crore.
+const MAX_AMOUNT_DIGITS = 10
+
+/**
+ * The whole rupees in whatever was typed or pasted into an amount field, as
+ * digits only. Anything after a decimal point is dropped, so "1500.50" is
+ * 1500 and not 150050.
+ */
+export function amountDigits(text: string): string {
+  return text
+    .split(".")[0]
+    .replace(/\D/g, "")
+    .replace(/^0+/, "")
+    .slice(0, MAX_AMOUNT_DIGITS)
+}
+
+/** No lending in this app is older than this; an earlier date is a mistyped year. */
+export const EARLIEST_LENT_ON = "2000-01-01"
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+
+export function lentOnError(lentOn: string, today: string): string | null {
+  if (!DATE_PATTERN.test(lentOn) || lentOn > today) {
+    return "Pick the date you lent the money. It cannot be in the future."
+  }
+  if (lentOn < EARLIEST_LENT_ON) return "Check the year in the date you lent the money."
+  return null
 }
 
 // ---------- People ----------

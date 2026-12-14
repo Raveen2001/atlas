@@ -9,6 +9,7 @@ import { CloseLendingDialog } from "@/components/lending/close-lending-dialog"
 import { InterestPaymentDialog } from "@/components/lending/interest-payment-dialog"
 import { InterestRow } from "@/components/lending/interest-row"
 import { LendingCard } from "@/components/lending/lending-card"
+import { LoadFailed } from "@/components/lending/load-failed"
 import { StatCard } from "@/components/lending/stat-card"
 import { useLending } from "@/hooks/use-lending"
 import {
@@ -42,6 +43,9 @@ export function LendingDetailPage() {
   const {
     data,
     loading,
+    failed,
+    retry,
+    saving,
     today,
     currentMonth,
     markPaid,
@@ -63,6 +67,11 @@ export function LendingDetailPage() {
         <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
       </div>
     )
+  }
+
+  // Before the redirect below: with nothing loaded, every lending looks unknown.
+  if (failed) {
+    return <LoadFailed onRetry={retry} />
   }
 
   const lending = data.lendings.find((item) => item.id === lendingId)
@@ -197,10 +206,10 @@ export function LendingDetailPage() {
 
         {!closed && (
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setRepaymentOpen(true)}>
+            <Button variant="outline" disabled={saving} onClick={() => setRepaymentOpen(true)}>
               Record capital returned
             </Button>
-            <Button variant="outline" onClick={() => setCloseOpen(true)}>
+            <Button variant="outline" disabled={saving} onClick={() => setCloseOpen(true)}>
               Close lending
             </Button>
           </div>
@@ -216,6 +225,7 @@ export function LendingDetailPage() {
                   entry={entry}
                   title={formatMonth(entry.month)}
                   meta={`on ${formatRupees(entry.balance)}`}
+                  disabled={saving}
                   onMarkPaid={() => void markPaid(lending.id, entry.month)}
                   onPartPaid={() => setPayingMonth(entry.month)}
                   onUndo={() => void undoPayments(lending.id, entry.month)}
@@ -247,6 +257,7 @@ export function LendingDetailPage() {
                       variant="ghost"
                       size="sm"
                       className="ml-auto text-muted-foreground"
+                      disabled={saving}
                       onClick={() => void removeRepayment(repaymentId)}
                     >
                       Remove
@@ -276,7 +287,7 @@ export function LendingDetailPage() {
         )}
 
         <div className="border-t pt-4">
-          <Button variant="destructive" size="sm" onClick={handleDelete}>
+          <Button variant="destructive" size="sm" disabled={saving} onClick={handleDelete}>
             <Trash2 className="h-4 w-4 mr-1" />
             Delete lending
           </Button>

@@ -4,7 +4,7 @@ import type { MonthTotals } from "@/types/lending"
 
 /** Incoming, Realised Incoming and Outgoing for one month. */
 export function MonthSummary({ totals }: { totals: MonthTotals }) {
-  const pending = Math.max(0, totals.incoming - totals.realised)
+  const pending = totals.pending
   const percent = collectedPercent(totals)
   return (
     <div className="space-y-3">

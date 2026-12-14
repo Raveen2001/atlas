@@ -18,8 +18,10 @@ import {
 } from "@/components/lending/form-parts"
 import { PersonField } from "@/components/lending/person-field"
 import {
+  EARLIEST_LENT_ON,
   formatMonth,
   formatRupees,
+  lentOnError,
   monthKey,
   monthlyInterest,
   monthsBefore,
@@ -74,15 +76,15 @@ function LendingForm({
 
   const amountNumber = Number(amount)
   const rateNumber = Number(rate)
-  const earlierMonths = lentOn ? monthsBefore(lentOn, currentMonth) : []
+  // A half-typed date, such as a year of 0202, is not a date to count months from.
+  const dateError = lentOnError(lentOn, today)
+  const earlierMonths = dateError ? [] : monthsBefore(lentOn, currentMonth)
 
   const submit = async () => {
     if (!normalizeName(personName)) return setError("Enter the person's name.")
     if (!(amountNumber > 0)) return setError("Enter the amount you lent.")
     if (!(rateNumber > 0)) return setError("Enter the interest rate.")
-    if (!lentOn || lentOn > today) {
-      return setError("Pick the date you lent the money. It cannot be in the future.")
-    }
+    if (dateError) return setError(dateError)
     setError(null)
     setSaving(true)
     const saved = await onSave({
@@ -150,6 +152,7 @@ function LendingForm({
           <Input
             id="lending-date"
             type="date"
+            min={EARLIEST_LENT_ON}
             max={today}
             value={lentOn}
             onChange={(e) => setLentOn(e.target.value)}
@@ -182,7 +185,7 @@ function LendingForm({
               <b className="font-mono">
                 {formatRupees(monthlyInterest(amountNumber, rateNumber))}
               </b>{" "}
-              interest every month, starting {formatMonth(monthKey(lentOn || today))}.
+              interest every month, starting {formatMonth(monthKey(dateError ? today : lentOn))}.
             </>
           ) : (
             "Enter an amount and a rate to see the monthly interest."

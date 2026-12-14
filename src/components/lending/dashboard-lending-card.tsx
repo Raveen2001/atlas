@@ -18,7 +18,7 @@ import type { MonthKey } from "@/types/lending"
 /** The month's Incoming, Realised Incoming and Outgoing on the dashboard. */
 export function DashboardLendingCard() {
   const navigate = useNavigate()
-  const { data, loading, currentMonth } = useLending()
+  const { data, loading, failed, currentMonth } = useLending()
   // null follows the current month; stepping pins a month.
   const [selected, setSelected] = useState<MonthKey | null>(null)
 
@@ -28,7 +28,7 @@ export function DashboardLendingCard() {
       ? selected
       : currentMonth
   const totals = monthTotals(data, month, currentMonth)
-  const pending = Math.max(0, totals.incoming - totals.realised)
+  const pending = totals.pending
   const overdue =
     month === currentMonth
       ? overdueEntries(data, currentMonth).reduce(
@@ -36,17 +36,18 @@ export function DashboardLendingCard() {
           0,
         )
       : 0
-  const amount = (value: number) => (loading ? "…" : formatRupees(value))
+  // No number is shown until the data is in: a zero would read as "nothing due".
+  const amount = (value: number) =>
+    loading ? "…" : failed ? "—" : formatRupees(value)
 
-  const status = loading
-    ? ""
-    : data.lendings.length === 0
-      ? "No lendings yet"
-      : totals.incoming === 0
-        ? "No interest due this month"
-        : pending > 0
-          ? `${formatRupees(pending)} still to collect`
-          : "All interest collected"
+  const status = () => {
+    if (loading) return ""
+    if (failed) return "Could not load your lendings. Open Lending to try again."
+    if (data.lendings.length === 0) return "No lendings yet"
+    if (totals.incoming === 0) return "No interest due this month"
+    if (pending > 0) return `${formatRupees(pending)} still to collect`
+    return "All interest collected"
+  }
 
   return (
     <Card className="col-span-full gap-3 p-4">
@@ -94,7 +95,7 @@ export function DashboardLendingCard() {
         </span>
 
         <span className="flex min-h-4 flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span>{status}</span>
+          <span>{status()}</span>
           {overdue > 0 && (
             <span className="text-amber-600">
               {formatRupees(overdue)} overdue from earlier months

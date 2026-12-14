@@ -15,7 +15,15 @@ export interface InterestEntry {
   lending: Lending; month: MonthKey; balance: number
   due: number; received: number; left: number; status: InterestStatus
 }
-export interface MonthTotals { incoming: number; realised: number; outgoing: number; entries: InterestEntry[]; lent: Lending[] }
+export interface MonthTotals {
+  incoming: number
+  realised: number
+  /** Interest for the month still not received, added up lending by lending. */
+  pending: number
+  outgoing: number
+  entries: InterestEntry[]
+  lent: Lending[]
+}
 export interface LendingFormData {
   personName: string; amount: number; interestRate: number; lentOn: string; note: string; earlierMonthsPaid: boolean
 }

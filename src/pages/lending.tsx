@@ -8,6 +8,7 @@ import { InterestPaymentDialog } from "@/components/lending/interest-payment-dia
 import { InterestRow } from "@/components/lending/interest-row"
 import { LendingCard } from "@/components/lending/lending-card"
 import { LendingDialog } from "@/components/lending/lending-dialog"
+import { LoadFailed } from "@/components/lending/load-failed"
 import { MonthStepper } from "@/components/lending/month-stepper"
 import { MonthSummary } from "@/components/lending/month-summary"
 import { StatCard } from "@/components/lending/stat-card"
@@ -52,6 +53,9 @@ export function LendingPage() {
   const {
     data,
     loading,
+    failed,
+    retry,
+    saving,
     today,
     currentMonth,
     createLending,
@@ -111,6 +115,15 @@ export function LendingPage() {
     )
   }
 
+  if (failed) {
+    return (
+      <div className="space-y-6 max-w-2xl">
+        <h1 className="text-2xl font-bold tracking-tight">Lending</h1>
+        <LoadFailed onRetry={retry} />
+      </div>
+    )
+  }
+
   const rowFor = (entry: InterestEntry, overdue: boolean) => (
     <InterestRow
       key={`${entry.lending.id}-${entry.month}`}
@@ -120,6 +133,7 @@ export function LendingPage() {
         overdue ? ` · ${formatMonth(entry.month)}` : ""
       }`}
       overdue={overdue}
+      disabled={saving}
       onOpen={() => openLending(entry.lending)}
       onMarkPaid={() => void markPaid(entry.lending.id, entry.month)}
       onPartPaid={() => setPaying({ lendingId: entry.lending.id, month: entry.month })}

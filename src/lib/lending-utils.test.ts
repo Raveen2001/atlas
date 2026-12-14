@@ -185,9 +185,93 @@ describe("collectedPercent", () => {
     expect(u.collectedPercent(u.monthTotals(data, "2026-10", CUR))).toBe(100)
   })
 
-  it("is 0 when nothing is due and never goes past 100", () => {
+  it("is 0 when nothing is due", () => {
     expect(u.collectedPercent(u.monthTotals(data, "2026-06", CUR))).toBe(0)
-    const overpaid = withPayments(pay("l5", "2026-12", 99999))
-    expect(u.collectedPercent(u.monthTotals(overpaid, "2026-12", CUR))).toBe(100)
+  })
+
+  it("does not let one lending's overpayment hide what the others still owe", () => {
+    const overpaid = u.monthTotals(withPayments(pay("l5", "2026-12", 99999)), "2026-12", CUR)
+    expect(overpaid.realised).toBe(1313 + 99999)
+    expect(overpaid.pending).toBe(4000 + 1500 + 1250)
+    expect(u.collectedPercent(overpaid)).toBe(16)
+  })
+})
+
+describe("pending", () => {
+  it("is what is still left on the month's interest, lending by lending", () => {
+    expect(u.monthTotals(data, "2026-12", CUR).pending).toBe(6750)
+    expect(u.monthTotals(data, "2026-11", CUR).pending).toBe(1000)
+    expect(u.monthTotals(data, "2026-10", CUR).pending).toBe(0)
+  })
+
+  it("stays owed when another lending was paid more than its due", () => {
+    // l2 paid October's 2,500; a repayment backdated to September then lowers that due to 1,500.
+    const backdated: LendingData = {
+      ...data,
+      repayments: [...data.repayments, { id: "r2", lending_id: "l2", amount: 40000, repaid_on: "2026-09-20", created_at: at }],
+      payments: data.payments.filter((p) => !(p.lending_id === "l1" && p.interest_month === "2026-10-01")),
+    }
+    const october = u.monthTotals(backdated, "2026-10", CUR)
+    expect(october.incoming).toBe(4000 + 1500 + 2250)
+    expect(october.realised).toBe(2500 + 2250)
+    expect(october.pending).toBe(4000)
+    expect(u.collectedPercent(october)).toBe(48)
+  })
+})
+
+describe("a repayment on the first of a month", () => {
+  it("lowers the interest from the following month, not that one", () => {
+    const first: LendingData = {
+      ...data,
+      repayments: [{ id: "r3", lending_id: "l1", amount: 100000, repaid_on: "2026-10-01", created_at: at }],
+    }
+    expect(u.interestEntry(l1, first, "2026-10", CUR).due).toBe(4000)
+    expect(u.interestEntry(l1, first, "2026-11", CUR).due).toBe(2000)
+  })
+})
+
+describe("amountDigits", () => {
+  it("keeps the whole rupees of whatever was typed or pasted", () => {
+    expect(u.amountDigits("1,00,000")).toBe("100000")
+    expect(u.amountDigits("₹ 25,000")).toBe("25000")
+    expect(u.amountDigits("007")).toBe("7")
+    expect(u.amountDigits("")).toBe("")
+    expect(u.amountDigits("abc")).toBe("")
+  })
+
+  it("drops paise instead of gluing them on", () => {
+    expect(u.amountDigits("1500.50")).toBe("1500")
+    expect(u.amountDigits("25,000.00")).toBe("25000")
+    expect(u.amountDigits("1,500.")).toBe("1500")
+    expect(u.amountDigits(".75")).toBe("")
+  })
+
+  it("stops at ten digits", () => {
+    expect(u.amountDigits("123456789012")).toBe("1234567890")
+  })
+})
+
+describe("lentOnError", () => {
+  it("accepts a date from 2000 up to today", () => {
+    expect(u.lentOnError("2026-12-14", TODAY)).toBeNull()
+    expect(u.lentOnError("2000-01-01", TODAY)).toBeNull()
+  })
+
+  it("refuses a missing or future date", () => {
+    expect(u.lentOnError("", TODAY)).toBe("Pick the date you lent the money. It cannot be in the future.")
+    expect(u.lentOnError("2026-12-15", TODAY)).toBe("Pick the date you lent the money. It cannot be in the future.")
+  })
+
+  it("refuses a mistyped year", () => {
+    expect(u.lentOnError("0202-12-14", TODAY)).toBe("Check the year in the date you lent the money.")
+    expect(u.lentOnError("1999-12-31", TODAY)).toBe("Check the year in the date you lent the money.")
+    expect(u.lentOnError("12026-01-01", TODAY)).toBe("Pick the date you lent the money. It cannot be in the future.")
+  })
+})
+
+describe("addMonths with early years", () => {
+  it("keeps four-digit years", () => {
+    expect(u.addMonths("0999-12", 1)).toBe("1000-01")
+    expect(u.addMonths("0202-01", 1)).toBe("0202-02")
   })
 })

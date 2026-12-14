@@ -1,11 +1,9 @@
 import type { ReactNode } from "react"
 import { Input } from "@/components/ui/input"
+import { amountDigits } from "@/lib/lending-utils"
 import { cn } from "@/lib/utils"
 
 const digitGrouping = new Intl.NumberFormat("en-IN")
-
-// Largest amount the form accepts: ten digits, a little under ₹1,000 crore.
-const MAX_AMOUNT_DIGITS = 10
 
 export function Field({
   label,
@@ -64,14 +62,7 @@ export function AmountInput({
         placeholder={placeholder}
         className="pl-6 font-mono"
         value={value ? digitGrouping.format(Number(value)) : ""}
-        onChange={(e) =>
-          onChange(
-            e.target.value
-              .replace(/\D/g, "")
-              .replace(/^0+/, "")
-              .slice(0, MAX_AMOUNT_DIGITS),
-          )
-        }
+        onChange={(e) => onChange(amountDigits(e.target.value))}
       />
     </div>
   )
