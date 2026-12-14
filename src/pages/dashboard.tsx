@@ -3,6 +3,7 @@ import { useNavigate } from "react-router"
 // import { addDays, startOfDay } from "date-fns"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { PushPrompt } from "@/components/push-prompt"
+import { DashboardLendingCard } from "@/components/lending/dashboard-lending-card"
 import { useAuth } from "@/hooks/use-auth"
 // import { useTasks } from "@/hooks/use-tasks"
 import { useHabits } from "@/hooks/use-habits"
@@ -57,6 +58,8 @@ export function DashboardPage() {
       <PushPrompt />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <DashboardLendingCard />
+
         <Card
           className="cursor-pointer hover:bg-muted/50 transition-colors"
           onClick={() => {
