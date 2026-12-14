@@ -5,6 +5,7 @@ import {
   Repeat,
   Bell,
   TrendingUp,
+  HandCoins,
   Lightbulb,
   LineChart,
   Trophy,
@@ -29,6 +30,7 @@ const primaryItems = [
 const overflowItems = [
   // { to: "/activities", icon: Clock, label: "Activities" },
   // { to: "/tasks", icon: CheckSquare, label: "Tasks" },
+  { to: "/lending", icon: HandCoins, label: "Lending" },
   { to: "/assets", icon: Package, label: "Assets" },
   { to: "/reminders", icon: Bell, label: "Reminders" },
   { to: "/ideas", icon: Lightbulb, label: "Ideas" },

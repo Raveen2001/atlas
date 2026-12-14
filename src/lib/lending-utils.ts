@@ -76,6 +76,21 @@ export function formatRate(rate: number): string {
   return `${Number(rate.toFixed(3))}%`
 }
 
+/** "1 lending", "3 lendings", "2 people". */
+export function countLabel(count: number, one: string, many = `${one}s`): string {
+  return `${count} ${count === 1 ? one : many}`
+}
+
+/** Up to two initials for a person's avatar. */
+export function initials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0]?.toUpperCase() ?? "")
+    .join("")
+}
+
 // ---------- Interest rules ----------
 
 /**
@@ -184,6 +199,12 @@ export function monthTotals(
     entries,
     lent,
   }
+}
+
+/** Share of a month's interest that has come in, as a whole percent from 0 to 100. */
+export function collectedPercent(totals: MonthTotals): number {
+  if (totals.incoming <= 0) return 0
+  return Math.min(100, Math.round((totals.realised / totals.incoming) * 100))
 }
 
 /** Interest from before the current month that is not fully paid, oldest first. */

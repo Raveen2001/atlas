@@ -19,6 +19,7 @@ import { AchievementsPage } from "@/pages/achievements"
 import { TrackerPage } from "@/pages/tracker"
 import { TrackerDetailPage } from "@/pages/tracker-detail"
 import { AssetsPage } from "@/pages/assets"
+import { LendingPage } from "@/pages/lending"
 // import { ActivitiesPage } from "@/pages/activities"
 import { KiteCallbackPage } from "@/pages/kite-callback"
 import { KiteLoginPage } from "@/pages/kite-login"
@@ -65,6 +66,7 @@ function AppRoutes() {
           path="/investments/performance"
           element={<InvestmentsPerformancePage />}
         />
+        <Route path="/lending" element={<LendingPage />} />
         <Route path="/assets" element={<AssetsPage />} />
         {/* <Route path="/activities" element={<ActivitiesPage />} /> */}
         <Route path="/ideas" element={<IdeasPage />} />

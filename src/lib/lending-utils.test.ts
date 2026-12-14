@@ -162,4 +162,32 @@ describe("formatting", () => {
     expect(u.formatRate(31.5)).toBe("31.5%")
     expect(u.formatRate(24)).toBe("24%")
   })
+
+  it("counts things in words", () => {
+    expect(u.countLabel(1, "lending")).toBe("1 lending")
+    expect(u.countLabel(3, "lending")).toBe("3 lendings")
+    expect(u.countLabel(0, "month")).toBe("0 months")
+    expect(u.countLabel(1, "person", "people")).toBe("1 person")
+    expect(u.countLabel(2, "person", "people")).toBe("2 people")
+  })
+
+  it("takes initials from a name", () => {
+    expect(u.initials("Arun Kumar")).toBe("AK")
+    expect(u.initials("  suresh  ")).toBe("S")
+    expect(u.initials("Mary Ann Joseph")).toBe("MA")
+    expect(u.initials("")).toBe("")
+  })
+})
+
+describe("collectedPercent", () => {
+  it("is the share of the month's interest that has come in", () => {
+    expect(u.collectedPercent(u.monthTotals(data, "2026-12", CUR))).toBe(16)
+    expect(u.collectedPercent(u.monthTotals(data, "2026-10", CUR))).toBe(100)
+  })
+
+  it("is 0 when nothing is due and never goes past 100", () => {
+    expect(u.collectedPercent(u.monthTotals(data, "2026-06", CUR))).toBe(0)
+    const overpaid = withPayments(pay("l5", "2026-12", 99999))
+    expect(u.collectedPercent(u.monthTotals(overpaid, "2026-12", CUR))).toBe(100)
+  })
 })
